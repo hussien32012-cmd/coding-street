@@ -1,6 +1,5 @@
 /* Coding Street — platform.js (loads AFTER script.js) */
-const LINKS={https://www.youtube.com/channel/UCWlosbAe3qPHesPX3BIVWnA'',01096881612'',https://chat.whatsapp.com/KZvKL7Nrd1fH83uwuiscvf'',web.facebook.com/profile.php?id=61572976721667''}; // ضع روابط قناتك وجروباتك هنا
-
+const LINKS={YouTube:'https://www.youtube.com/channel/UCWlosbAe3qPHesPX3BIVWnA',Phone:'tel:+201096881612',WhatsApp:'https://chat.whatsapp.com/KZvKL7Nrd1fH83uwuiscvf',Facebook:'https://web.facebook.com/profile.php?id=61572976721667'};
 const FIELDS=[
 ['AI & Data Analysis','الذكاء الاصطناعي وتحليل البيانات','🤖','Machine learning, Python and data analysis.',200],
 ['Cybersecurity','الأمن السيبراني','🛡️','Protect systems, networks and data.',280],
