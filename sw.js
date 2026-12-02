@@ -1,5 +1,5 @@
-const C = 'cs-v1';
-const F = ['./', 'index.html', 'style.css', 'script.js', 'logo.jpg', 'icon-192.png', 'icon-512.png', 'manifest.json'];
+const C = 'cs-v2';
+const F = ['./', 'index.html', 'style.css', 'script.js', 'platform.js', 'logo.jpg', 'icon-192.png', 'icon-512.png', 'manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(F)));
