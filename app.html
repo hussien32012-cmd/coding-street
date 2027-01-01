@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تطبيقي</title>
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#1d4ed8">
+<style>
+html,body{margin:0;height:100%;font-family:sans-serif}
+body{display:flex;flex-direction:column}
+iframe{flex:1;border:0;width:100%}
+button{padding:14px;border:0;background:#1d4ed8;color:#fff;font-size:16px}
+</style>
+</head>
+<body>
+<button id="install">📲 ثبّت التطبيق</button>
+<iframe id="site" sandbox="allow-scripts allow-forms" title="موقعي"></iframe>
+<script>
+let html = "";
+try { html = localStorage.getItem("cs_builder_last_html") || ""; } catch (e) {}
+const fix = `<script>
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"], a[href^="/"]');
+  if (!a) return;
+  e.preventDefault();
+  const el = document.getElementById(a.getAttribute("href").slice(1));
+  if (el) el.scrollIntoView({ behavior: "smooth" }); else scrollTo(0, 0);
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const n = document.createElement("div");
+  n.textContent = "نموذج تجريبي: لم يتم إرسال البيانات لأحد.";
+  n.style.cssText = "position:fixed;bottom:20px;left:20px;right:20px;padding:14px;background:#14532d;color:#fff;text-align:center;z-index:99999";
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 4000);
+});
+<\/script>`;
+document.getElementById("site").srcdoc = html ? html + fix : "<p dir='rtl'>أنشئ موقعك أولاً من AI Builder.</p>";
+
+const button = document.getElementById("install");
+let prompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; });
+button.onclick = () => {
+  if (prompt) { prompt.prompt(); prompt = null; }
+  else alert("من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
+};
+addEventListener("appinstalled", () => button.hidden = true);
+if (matchMedia("(display-mode: standalone)").matches) button.hidden = true;
+</script>
+</body>
+</html>
