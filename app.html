@@ -16,7 +16,7 @@ button{padding:14px;border:0;background:#1d4ed8;color:#fff;font-size:16px}
 </head>
 <body>
 <button id="install">📲 ثبّت التطبيق</button>
-<iframe id="site" sandbox="allow-scripts allow-forms" title="موقعي"></iframe>
+<iframe id="site" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" title="موقعي"></iframe>
 <script>
 let html = "";
 try { html = localStorage.getItem("cs_builder_last_html") || ""; } catch (e) {}
@@ -51,3 +51,4 @@ if (matchMedia("(display-mode: standalone)").matches) button.hidden = true;
 </script>
 </body>
 </html>
+  
