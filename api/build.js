@@ -22,22 +22,32 @@ Quality: large hero photo with a dark overlay, generous spacing, rounded cards w
 async function addPhotos(html) {
   const words = [...new Set(html.match(/PHOTO:[a-zA-Z0-9 _-]+/g) || [])];
   const links = {};
-  await Promise.all(words.slice(0, 30).map(async (token, i) => {
+  const credits = new Map();
+  await Promise.all(words.slice(0, 20).map(async token => {
     const query = token.slice(6).replace(/[-_]+/g, " ").trim();
-    const key = process.env.PEXELS_API_KEY;
+    const key = process.env.UNSPLASH_ACCESS_KEY;
     if (!key) return;
     try {
       const r = await fetch(
-        "https://api.pexels.com/v1/search?per_page=1&query=" + encodeURIComponent(query),
-        { headers: { Authorization: key }, signal: AbortSignal.timeout(5000) }
+        "https://api.unsplash.com/search/photos?per_page=1&query=" + encodeURIComponent(query),
+        { headers: { Authorization: "Client-ID " + key }, signal: AbortSignal.timeout(5000) }
       );
-      links[token] = (await r.json()).photos?.[0]?.src?.large;
+      const photo = (await r.json()).results?.[0];
+      if (!photo) return;
+      links[token] = photo.urls.regular;
+      credits.set(photo.user.name, photo.user.links.html + "?utm_source=coding_street&utm_medium=referral");
     } catch (error) {}
   }));
-  return html.replace(/PHOTO:[a-zA-Z0-9 _-]+/g, token =>
+  const page = html.replace(/PHOTO:[a-zA-Z0-9 _-]+/g, token =>
     links[token] ||
     "https://loremflickr.com/900/600/" +
       encodeURIComponent(token.slice(6).trim().split(/[-_ ]+/).join(",")));
+  if (!credits.size) return page;
+  const clean = text => text.replace(/[<>&"]/g, "");
+  const footer = '<p style="text-align:center;font-size:12px;padding:10px">Photos: ' +
+    [...credits].map(([name, url]) => `<a href="${url}" target="_blank" rel="noopener">${clean(name)}</a>`).join(", ") +
+    ' / <a href="https://unsplash.com/?utm_source=coding_street&utm_medium=referral" target="_blank" rel="noopener">Unsplash</a></p>';
+  return page.includes("</body>") ? page.replace("</body>", () => footer + "</body>") : page + footer;
 }
 
 export default async function handler(req, res) {
@@ -79,3 +89,4 @@ export default async function handler(req, res) {
     return res.status(502).json({ error: "Could not connect to AI" });
   }
 }
+ 
