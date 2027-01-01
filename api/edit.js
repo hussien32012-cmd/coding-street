@@ -15,19 +15,28 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Website or request is too long" });
 
   try {
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const model = process.env.MODEL || "llama-3.3-70b-versatile";
+    const ask = () => fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${KEY}` },
       body: JSON.stringify({
-        model: process.env.MODEL || "llama-3.3-70b-versatile",
+        model,
+        ...(model.includes("gpt-oss") ? { reasoning_effort: "low" } : {}),
         messages: [
           { role: "system", content: SYSTEM },
           { role: "user", content: `CHANGE: ${change.trim()}\n\nHTML:\n${html}` }
         ],
         response_format: { type: "json_object" },
-        max_completion_tokens: 3000
+        max_completion_tokens: 2000
       })
     });
+    let response = await ask();
+    // Free plan limit: wait as long as Groq asks, then try once more
+    const wait = Number(response.headers.get("retry-after"));
+    if (response.status === 429 && wait > 0 && wait <= 8) {
+      await new Promise(done => setTimeout(done, wait * 1000));
+      response = await ask();
+    }
     const data = await response.json();
     if (!response.ok) return res.status(502).json({ error: data.error?.message || "Edit failed" });
     const { edits } = JSON.parse(data.choices?.[0]?.message?.content || "{}");
