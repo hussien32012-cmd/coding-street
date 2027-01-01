@@ -37,6 +37,7 @@
         <h1>🚀 ${w[0]}</h1>
         <p class="mu">${w[1]}</p>
         <textarea id="bPrompt" rows="5" maxlength="2500" placeholder="${w[2]}" style="margin:12px 0"></textarea>
+        <input id="bPhone" type="tel" inputmode="numeric" placeholder="رقم واتساب لاستقبال الطلبات (اختياري) 01xxxxxxxxx" style="margin-bottom:12px">
         <button class="btn" type="button" id="bMic">${w[8]}</button>
         <label style="display:block;margin:12px 0">${w[10]}
           <input type="file" id="bFiles" accept="image/*" multiple>
@@ -46,7 +47,7 @@
         <p id="bStatus" class="mu" role="status"></p>
         <div id="bResult" hidden>
           <h2>${w[5]}</h2>
-          <iframe id="bFrame" sandbox="allow-scripts allow-forms" title="${w[5]}" style="width:100%;height:600px;background:white"></iframe>
+          <iframe id="bFrame" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" title="${w[5]}" style="width:100%;height:600px;background:white"></iframe>
           <div style="margin:16px 0">
             <h2>✏️ عدّل موقعي</h2>
             <textarea id="bChange" rows="3" maxlength="1000" placeholder="اكتب التعديل اللي عاوزه..."></textarea>
@@ -135,6 +136,10 @@
     const idea = $("bPrompt").value.trim();
     if (!idea) { $("bStatus").textContent = t()[2]; return; }
     const used = images.slice();
+    const digits = $("bPhone").value.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "").replace(/^00/, "").replace(/^0(?=1)/, "20");
+    const order = digits
+      ? "\n\nAdd ordering: an add-to-order button on each item, a cart with quantities and total, and a send button that runs window.open('https://wa.me/" + digits + "?text=' + encodeURIComponent(orderText), '_blank') with items, quantities, total, customer name and address."
+      : "";
     history = [];
     const note = used.length
       ? "\n\nThe user uploaded images. Use these exact src values (logo or photos as fits): " +
@@ -146,7 +151,7 @@
       const response = await fetch("/api/build", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: idea + note })
+        body: JSON.stringify({ prompt: (idea + note + order).slice(0, 3000) })
       });
       const data = await response.json();
       if (!response.ok || !data.html) throw new Error(data.error || "Generation failed");
@@ -192,7 +197,7 @@
       html = next.replace(/USER_IMAGE_(\d+)/g, (m, n) => pictures[n - 1] || m);
       save();
       show();
-      status.textContent = done < data.edits.length ? "اتنفذ جزء من التعديل، راجع المعاينة." : "تم ✅";
+      status.textContent = done < data.edits.length ? "اتنفذ جزء من التعديل، راجع المعاينة." : "";
     } catch (error) {
       status.textContent = "⚠️ " + error.message;
     } finally {
@@ -241,6 +246,7 @@
   }
 
   render();
-})();
-   
-    
+})(); 
+  
+ 
+
