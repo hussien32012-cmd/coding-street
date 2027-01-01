@@ -56,6 +56,8 @@
             <button class="btn" type="button" id="bUndo">↩️ تراجع</button>
             <p id="bEditStatus" class="mu" role="status"></p>
           </div>
+          <button class="btn" type="button" id="bPublish">🌍 انشر موقعي</button>
+          <div id="bLink" role="status" style="margin:12px 0"></div>
           <button class="btn" type="button" id="bDownload">${w[7]}</button>
           <button class="btn" type="button" id="bInstall">📲 ${lang === "ar" ? "ثبّت كتطبيق" : "Install as app"}</button>
           <details style="margin-top:12px"><summary>${w[6]}</summary>
@@ -72,6 +74,7 @@
     $("bFiles").onchange = addImages;
     $("bCreate").onclick = build;
     $("bDownload").onclick = download;
+    $("bPublish").onclick = publish;
     $("bInstall").onclick = () => {
       if (save()) location.href = "/app.html";
       else $("bStatus").textContent = lang === "ar" ? "الصور كتير على مساحة المتصفح. قلّلها وأنشئ الموقع من جديد." : "Too many images to save. Use fewer and build again.";
@@ -158,6 +161,8 @@
       html = data.html
         .replace(/^```(html)?\s*|```\s*$/g, "")
         .replace(/USER_IMAGE_(\d+)/g, (m, n) => used[n - 1] || m);
+      try { localStorage.removeItem("cs_site_id"); } catch (e) {}
+      if ($("bLink")) $("bLink").textContent = "";
       save();
       if ($("bStatus")) $("bStatus").textContent = "";
       show();
@@ -205,6 +210,49 @@
     }
   }
 
+  async function publish() {
+    const box = $("bLink"), button = $("bPublish");
+    button.disabled = true;
+    box.textContent = "جاري النشر...";
+    try {
+      const sb = window.csdb;
+      if (!sb) throw new Error("قاعدة البيانات لسه ما اتحملتش. حدّث الصفحة.");
+      const { data: auth } = await sb.auth.getSession();
+      if (!auth.session) throw new Error("سجّل دخولك الأول علشان تنشر.");
+      if (html.length >= 2000000) throw new Error("الصور كتير. قلّلها وأنشئ الموقع من جديد.");
+      let id = null;
+      try { id = localStorage.getItem("cs_site_id"); } catch (e) {}
+      if (id) {
+        const { data, error } = await sb.from("published_sites").update({ html }).eq("id", id).select("id");
+        if (error) throw error;
+        if (!data.length) id = null;
+      }
+      if (!id) {
+        const { data, error } = await sb.from("published_sites").insert({ html }).select("id").single();
+        if (error) throw error;
+        id = data.id;
+        try { localStorage.setItem("cs_site_id", id); } catch (e) {}
+      }
+      const url = location.origin + "/site.html?id=" + id;
+      box.innerHTML = `<a href="${url}" target="_blank" rel="noopener">${url}</a><div id="bQR" style="background:white;padding:12px;display:table;margin-top:10px"></div>`;
+      if (!window.QRCode) {
+        await new Promise((ok, fail) => {
+          const script = document.createElement("script");
+          script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+          script.onload = ok;
+          script.onerror = () => { script.remove(); fail(new Error("الرابط جاهز، بس الـ QR ما اتحملش.")); };
+          document.head.appendChild(script);
+        });
+      }
+      new QRCode($("bQR"), { text: url, width: 180, height: 180 });
+    } catch (error) {
+      if (box.querySelector("a")) box.append(" ⚠️ " + error.message);
+      else box.textContent = "⚠️ " + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function save() {
     try { localStorage.setItem("cs_builder_last_html", html); return true; }
     catch (e) { return false; }
@@ -246,7 +294,7 @@
   }
 
   render();
-})(); 
+})();
   
  
 
