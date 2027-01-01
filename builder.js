@@ -12,7 +12,7 @@
   const t = () => T[lang] || T.en;
   const $ = id => document.getElementById(id);
 
-  let html = "", draft = "", images = [], recognition = null;
+  let html = "", draft = "", images = [], recognition = null, micTarget = "bPrompt", history = [];
   try { html = localStorage.getItem("cs_builder_last_html") || ""; } catch (e) {}
 
   nav = function () {
@@ -47,6 +47,14 @@
         <div id="bResult" hidden>
           <h2>${w[5]}</h2>
           <iframe id="bFrame" sandbox="allow-scripts allow-forms" title="${w[5]}" style="width:100%;height:600px;background:white"></iframe>
+          <div style="margin:16px 0">
+            <h2>✏️ عدّل موقعي</h2>
+            <textarea id="bChange" rows="3" maxlength="1000" placeholder="اكتب التعديل اللي عاوزه..."></textarea>
+            <button class="btn" type="button" id="bEditMic">🎤</button>
+            <button class="btn" type="button" id="bApply">نفّذ التعديل</button>
+            <button class="btn" type="button" id="bUndo">↩️ تراجع</button>
+            <p id="bEditStatus" class="mu" role="status"></p>
+          </div>
           <button class="btn" type="button" id="bDownload">${w[7]}</button>
           <button class="btn" type="button" id="bInstall">📲 ${lang === "ar" ? "ثبّت كتطبيق" : "Install as app"}</button>
           <details style="margin-top:12px"><summary>${w[6]}</summary>
@@ -56,7 +64,10 @@
       </section>`;
     $("bPrompt").value = draft;
     $("bPrompt").oninput = e => { draft = e.target.value; };
-    $("bMic").onclick = toggleMic;
+    $("bMic").onclick = () => { micTarget = "bPrompt"; toggleMic(); };
+    $("bEditMic").onclick = () => { micTarget = "bChange"; toggleMic(); };
+    $("bApply").onclick = edit;
+    $("bUndo").onclick = () => { if (history.length) { html = history.pop(); save(); show(); } };
     $("bFiles").onchange = addImages;
     $("bCreate").onclick = build;
     $("bDownload").onclick = download;
@@ -76,10 +87,12 @@
     recognition.lang = { ar: "ar-EG", en: "en-US", fr: "fr-FR", es: "es-ES" }[lang] || "en-US";
     recognition.continuous = true;
     recognition.onresult = e => {
+      const box = $(micTarget);
+      if (!box) return;
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        draft = (draft + " " + e.results[i][0].transcript).trim().slice(0, 2500);
+        box.value = (box.value + " " + e.results[i][0].transcript).trim().slice(0, box.maxLength);
       }
-      if ($("bPrompt")) $("bPrompt").value = draft;
+      if (micTarget === "bPrompt") draft = box.value;
     };
     recognition.onerror = () => { if ($("bStatus")) $("bStatus").textContent = t()[11]; };
     recognition.onend = () => { recognition = null; if ($("bMic")) $("bMic").textContent = t()[8]; };
@@ -122,6 +135,7 @@
     const idea = $("bPrompt").value.trim();
     if (!idea) { $("bStatus").textContent = t()[2]; return; }
     const used = images.slice();
+    history = [];
     const note = used.length
       ? "\n\nThe user uploaded images. Use these exact src values (logo or photos as fits): " +
         "USER_IMAGE_1 to USER_IMAGE_" + used.length + ". Use all of them, each once."
@@ -146,6 +160,43 @@
       if ($("bStatus")) $("bStatus").textContent = "⚠️ " + error.message;
     } finally {
       if ($("bCreate")) $("bCreate").disabled = false;
+    }
+  }
+
+  async function edit() {
+    const change = $("bChange").value.trim();
+    if (!change) return;
+    const status = $("bEditStatus");
+    // Pictures stay in the browser; only short names are sent to the AI
+    const pictures = [];
+    const short = html.replace(/data:image\/[^"')\s]+/g, src => "USER_IMAGE_" + pictures.push(src));
+    $("bApply").disabled = true;
+    status.textContent = "جاري التعديل...";
+    try {
+      const response = await fetch("/api/edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html: short, change })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Edit failed");
+      let next = short, done = 0;
+      for (const { find, replace } of data.edits) {
+        if (find && typeof replace === "string" && next.split(find).length === 2) {
+          next = next.replace(find, () => replace);
+          done++;
+        }
+      }
+      if (!done) throw new Error("ما قدرتش أنفذ التعديل. وضّح المطلوب أكتر.");
+      history.push(html);
+      html = next.replace(/USER_IMAGE_(\d+)/g, (m, n) => pictures[n - 1] || m);
+      save();
+      show();
+      status.textContent = done < data.edits.length ? "اتنفذ جزء من التعديل، راجع المعاينة." : "تم ✅";
+    } catch (error) {
+      status.textContent = "⚠️ " + error.message;
+    } finally {
+      $("bApply").disabled = false;
     }
   }
 
@@ -191,5 +242,5 @@
 
   render();
 })();
-       
-      
+   
+    
