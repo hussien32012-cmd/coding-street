@@ -92,7 +92,7 @@ TECHNICAL:
             },
             { role: "user", content: prompt.trim() }
           ],
-          max_completion_tokens: 10000
+          max_completion_tokens: 6000
         })
       }
     );
