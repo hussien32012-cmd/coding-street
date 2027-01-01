@@ -1,202 +1,197 @@
-
 (() => {
   const originalNav = nav;
   const originalRender = render;
 
-  const words = {
-    ar: {
-      name: "منشئ المواقع بالذكاء الاصطناعي",
-      desc: "صف فكرتك، وسيحوّلها Coding إلى موقع إلكتروني.",
-      placeholder: "مثلاً: أنشئ موقعاً احترافياً لمطعم...",
-      create: "✨ أنشئ موقعي",
-      loading: "جاري إنشاء موقعك...",
-      preview: "معاينة الموقع",
-      code: "كود الموقع",
-      download: "تحميل HTML",
-      error: "حدث خطأ. حاول مرة أخرى."
-    },
-    en: {
-      name: "AI Website Builder",
-      desc: "Describe your idea and Coding will turn it into a website.",
-      placeholder: "Example: Create a professional restaurant website...",
-      create: "✨ Build my website",
-      loading: "Building your website...",
-      preview: "Website preview",
-      code: "Website code",
-      download: "Download HTML",
-      error: "Something went wrong. Please try again."
-    },
-    fr: {
-      name: "Créateur de sites IA",
-      desc: "Décrivez votre idée et Coding créera votre site.",
-      placeholder: "Exemple : créer un site pour un restaurant...",
-      create: "✨ Créer mon site",
-      loading: "Création en cours...",
-      preview: "Aperçu du site",
-      code: "Code du site",
-      download: "Télécharger HTML",
-      error: "Une erreur est survenue."
-    },
-    es: {
-      name: "Creador web con IA",
-      desc: "Describe tu idea y Coding creará tu sitio web.",
-      placeholder: "Ejemplo: crear una web para un restaurante...",
-      create: "✨ Crear mi sitio",
-      loading: "Creando tu sitio...",
-      preview: "Vista previa",
-      code: "Código del sitio",
-      download: "Descargar HTML",
-      error: "Ocurrió un error. Inténtalo de nuevo."
-    }
+  // name, desc, placeholder, create, loading, preview, code, download, mic, stop, images, noMic, demo
+  const T = {
+    ar: ["منشئ المواقع", "اكتب أو قل فكرتك، وCoding يبني لك الموقع.", "مثلاً: أنشئ موقعاً لمطعم فيه قائمة طعام وحجز طاولة", "✨ أنشئ موقعي", "جاري إنشاء موقعك...", "معاينة الموقع", "كود الموقع", "تحميل الموقع", "🎤 تحدث", "⏹ إيقاف", "🖼 أضف صورك أو شعارك", "المايك غير متاح. استخدم Chrome واسمح بالميكروفون.", "هذا نموذج تجريبي: لم يتم إرسال البيانات لأحد."],
+    en: ["Website Builder", "Type or say your idea and Coding builds the site.", "Example: a restaurant site with a menu and table booking", "✨ Build my website", "Building your website...", "Website preview", "Website code", "Download website", "🎤 Speak", "⏹ Stop", "🖼 Add photos or a logo", "Microphone unavailable. Use Chrome and allow access.", "Demo only: nothing was sent to anyone."],
+    fr: ["Créateur de sites", "Écrivez ou dites votre idée.", "Exemple : un site de restaurant avec réservation", "✨ Créer mon site", "Création en cours...", "Aperçu", "Code", "Télécharger", "🎤 Parler", "⏹ Arrêter", "🖼 Ajouter des images", "Micro indisponible. Utilisez Chrome.", "Démo : aucune donnée envoyée."],
+    es: ["Creador web", "Escribe o di tu idea.", "Ejemplo: web de restaurante con reservas", "✨ Crear mi sitio", "Creando tu sitio...", "Vista previa", "Código", "Descargar", "🎤 Hablar", "⏹ Parar", "🖼 Añadir imágenes", "Micrófono no disponible. Usa Chrome.", "Demo: no se envió nada."]
   };
+  const t = () => T[lang] || T.en;
+  const $ = id => document.getElementById(id);
 
-  let generatedHTML = "";
+  let html = "", draft = "", images = [], recognition = null;
+  try { html = localStorage.getItem("cs_builder_last_html") || ""; } catch (e) {}
 
   nav = function () {
     originalNav();
     const menu = document.querySelector("header nav");
     if (!menu || menu.querySelector("[data-builder]")) return;
-
     const link = document.createElement("a");
     link.href = "#";
     link.dataset.builder = "true";
     link.textContent = "AI Builder";
     link.className = route === "builder" ? "on" : "";
-
-    link.onclick = event => {
-      event.preventDefault();
-      go("builder");
-    };
-
+    link.onclick = e => { e.preventDefault(); go("builder"); };
     menu.appendChild(link);
   };
 
   render = function () {
     originalRender();
     if (route !== "builder") return;
-
-    const w = words[lang] || words.en;
-
+    const w = t();
     app.innerHTML = `
       <section class="card" style="max-width:900px;margin:20px auto">
-        <div style="text-align:center;padding:20px 5px">
-          <div style="font-size:42px">🚀</div>
-          <h1>${w.name}</h1>
-          <p class="mu">${w.desc}</p>
+        <h1>🚀 ${w[0]}</h1>
+        <p class="mu">${w[1]}</p>
+        <textarea id="bPrompt" rows="5" maxlength="2500" placeholder="${w[2]}" style="margin:12px 0"></textarea>
+        <button class="btn" type="button" id="bMic">${w[8]}</button>
+        <label style="display:block;margin:12px 0">${w[10]}
+          <input type="file" id="bFiles" accept="image/*" multiple>
+        </label>
+        <div id="bThumbs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+        <button class="btn" type="button" id="bCreate">${w[3]}</button>
+        <p id="bStatus" class="mu" role="status"></p>
+        <div id="bResult" hidden>
+          <h2>${w[5]}</h2>
+          <iframe id="bFrame" sandbox="allow-scripts allow-forms" title="${w[5]}" style="width:100%;height:600px;background:white"></iframe>
+          <button class="btn" type="button" id="bDownload">${w[7]}</button>
+          <button class="btn" type="button" id="bInstall">📲 ${lang === "ar" ? "ثبّت كتطبيق" : "Install as app"}</button>
+          <details style="margin-top:12px"><summary>${w[6]}</summary>
+            <textarea id="bCode" class="code" rows="12" readonly></textarea>
+          </details>
         </div>
-
-        <label for="builderPrompt">${w.name}</label>
-        <textarea id="builderPrompt" rows="5"
-          maxlength="3000"
-          placeholder="${w.placeholder}"
-          style="margin:12px 0"></textarea>
-
-        <button class="btn" id="buildButton"
-          onclick="buildCodingStreetSite()">
-          ${w.create}
-        </button>
-
-        <p id="builderStatus" class="mu"></p>
-
-        <div id="builderResult" hidden>
-          <h2>${w.preview}</h2>
-          <iframe id="builderFrame"
-            sandbox="allow-scripts"
-            title="Generated website preview"
-            style="height:500px;background:white">
-          </iframe>
-
-          <h2>${w.code}</h2>
-          <textarea id="builderCode" class="code"
-            rows="12" readonly></textarea>
-
-          <button class="btn" onclick="downloadBuilderSite()">
-            ${w.download}
-          </button>
-        </div>
-      </section>
-    `;
-
-    if (generatedHTML) showBuilderResult(generatedHTML);
+      </section>`;
+    $("bPrompt").value = draft;
+    $("bPrompt").oninput = e => { draft = e.target.value; };
+    $("bMic").onclick = toggleMic;
+    $("bFiles").onchange = addImages;
+    $("bCreate").onclick = build;
+    $("bDownload").onclick = download;
+    $("bInstall").onclick = () => {
+      if (save()) location.href = "/app.html";
+      else $("bStatus").textContent = lang === "ar" ? "الصور كتير على مساحة المتصفح. قلّلها وأنشئ الموقع من جديد." : "Too many images to save. Use fewer and build again.";
+    };
+    drawThumbs();
+    if (html) show();
   };
 
-  window.buildCodingStreetSite = async function () {
-    const prompt = document.getElementById("builderPrompt").value.trim();
-    const button = document.getElementById("buildButton");
-    const status = document.getElementById("builderStatus");
-    const w = words[lang] || words.en;
+  function toggleMic() {
+    if (recognition) { recognition.stop(); return; }
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) { $("bStatus").textContent = t()[11]; return; }
+    recognition = new Speech();
+    recognition.lang = { ar: "ar-EG", en: "en-US", fr: "fr-FR", es: "es-ES" }[lang] || "en-US";
+    recognition.continuous = true;
+    recognition.onresult = e => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        draft = (draft + " " + e.results[i][0].transcript).trim().slice(0, 2500);
+      }
+      if ($("bPrompt")) $("bPrompt").value = draft;
+    };
+    recognition.onerror = () => { if ($("bStatus")) $("bStatus").textContent = t()[11]; };
+    recognition.onend = () => { recognition = null; if ($("bMic")) $("bMic").textContent = t()[8]; };
+    recognition.start();
+    $("bMic").textContent = t()[9];
+  }
 
-    if (!prompt) {
-      status.textContent = w.placeholder;
-      return;
+  // Shrinks each picture so the site stays light
+  async function addImages(e) {
+    for (const file of Array.from(e.target.files)) {
+      try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width * scale;
+        canvas.height = bitmap.height * scale;
+        canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        images.push(canvas.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", 0.8));
+      } catch (error) {}
     }
+    e.target.value = "";
+    drawThumbs();
+  }
 
-    button.disabled = true;
-    status.textContent = w.loading;
+  function drawThumbs() {
+    const box = $("bThumbs");
+    if (!box) return;
+    box.innerHTML = "";
+    images.forEach((src, i) => {
+      const img = document.createElement("img");
+      img.src = src;
+      img.title = "✕";
+      img.style.cssText = "width:70px;height:70px;object-fit:cover;border-radius:8px;cursor:pointer";
+      img.onclick = () => { images.splice(i, 1); drawThumbs(); };
+      box.appendChild(img);
+    });
+  }
 
+  async function build() {
+    const idea = $("bPrompt").value.trim();
+    if (!idea) { $("bStatus").textContent = t()[2]; return; }
+    const used = images.slice();
+    const note = used.length
+      ? "\n\nThe user uploaded images. Use these exact src values (logo or photos as fits): " +
+        "USER_IMAGE_1 to USER_IMAGE_" + used.length + ". Use all of them, each once."
+      : "";
+    $("bCreate").disabled = true;
+    $("bStatus").textContent = t()[4];
     try {
       const response = await fetch("/api/build", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt })
+        body: JSON.stringify({ prompt: idea + note })
       });
-
       const data = await response.json();
-
-      if (!response.ok || !data.html) {
-        throw new Error(data.error || "Generation failed");
-      }
-
-      generatedHTML = data.html;
-      localStorage.setItem("cs_builder_last_html", generatedHTML);
-      showBuilderResult(generatedHTML);
-      status.textContent = "";
+      if (!response.ok || !data.html) throw new Error(data.error || "Generation failed");
+      html = data.html
+        .replace(/^```(html)?\s*|```\s*$/g, "")
+        .replace(/USER_IMAGE_(\d+)/g, (m, n) => used[n - 1] || m);
+      save();
+      if ($("bStatus")) $("bStatus").textContent = "";
+      show();
     } catch (error) {
-      status.textContent = w.error;
+      if ($("bStatus")) $("bStatus").textContent = "⚠️ " + error.message;
     } finally {
-      button.disabled = false;
+      if ($("bCreate")) $("bCreate").disabled = false;
     }
-  };
+  }
 
-  function showBuilderResult(html) {
-    const result = document.getElementById("builderResult");
-    const frame = document.getElementById("builderFrame");
-    const code = document.getElementById("builderCode");
+  function save() {
+    try { localStorage.setItem("cs_builder_last_html", html); return true; }
+    catch (e) { return false; }
+  }
 
-    if (!result || !frame || !code) return;
-
-    result.hidden = false;
-    code.value = html;
+  function show() {
+    if (!$("bResult")) return;
+    $("bResult").hidden = false;
+    $("bCode").value = html;
+    // Preview only: keeps links inside the site and stops forms from leaving it
     const fix = `<script>
       document.addEventListener("click", function (e) {
-        var a = e.target.closest('a[href^="#"]');
+        var a = e.target.closest('a[href^="#"], a[href^="/"]');
         if (!a) return;
         e.preventDefault();
         var el = document.getElementById(a.getAttribute("href").slice(1));
         if (el) el.scrollIntoView({ behavior: "smooth" });
         else window.scrollTo(0, 0);
       });
+      document.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var n = document.createElement("div");
+        n.textContent = ${JSON.stringify(t()[12])};
+        n.style.cssText = "position:fixed;bottom:20px;left:20px;right:20px;padding:14px;background:#14532d;color:#fff;border-radius:8px;text-align:center;z-index:99999";
+        document.body.appendChild(n);
+        setTimeout(function () { n.remove(); }, 4000);
+      });
     <\/script>`;
-    frame.srcdoc = html + fix;  }
+    $("bFrame").srcdoc = html + fix;
+  }
 
-  window.downloadBuilderSite = function () {
-    if (!generatedHTML) return;
-
-    const file = new Blob([generatedHTML], {
-      type: "text/html;charset=utf-8"
-    });
-
-    const url = URL.createObjectURL(file);
+  function download() {
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = "coding-street-website.html";
     link.click();
     URL.revokeObjectURL(url);
-  };
-
-  try {
-    generatedHTML = localStorage.getItem("cs_builder_last_html") || "";
-  } catch (error) {}
+  }
 
   render();
 })();
+
+   
+       
+      
