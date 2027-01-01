@@ -7,6 +7,7 @@ s.onload=init;document.head.appendChild(s);
 
 async function init(){
  const sb=supabase.createClient(SB_URL,SB_KEY);
+  window.csdb=sb;
  const sess=async()=>(await sb.auth.getSession()).data.session;
  const row=c=>({id:c.id,title:c.t,cat:c.cat,lv:c.lv,descr:c.d,ls:c.ls,v:c.v||[],f:(c.f||[]).map(x=>({t:x.t})),img:c.img||null,ic:c.ic||'📘',h:c.h||200});
  const seedRow=([id,t,cat,lv,d,ic,h,ls])=>row({id,t,cat,lv,d,ic,h,ls:ls.split(',')});
