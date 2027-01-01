@@ -50,6 +50,24 @@ async function addPhotos(html) {
   return page.includes("</body>") ? page.replace("</body>", () => footer + "</body>") : page + footer;
 }
 
+// Only signed-in users, within their daily limit
+async function allowed(req) {
+  try {
+    const r = await fetch("https://iuqocroanttqxxqofmtk.supabase.co/rest/v1/rpc/use_credit", {
+      method: "POST",
+      headers: {
+        apikey: "sb_publishable_CjREoab1w0jjZ835cbTY_A_QuC66FdU",
+        Authorization: req.headers.authorization || "",
+        "Content-Type": "application/json"
+      },
+      body: "{}"
+    });
+    return r.ok && (await r.json()) === true;
+  } catch (error) {
+    return false;
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
@@ -60,6 +78,8 @@ export default async function handler(req, res) {
   const prompt = req.body?.prompt;
   if (typeof prompt !== "string" || !prompt.trim()) return res.status(400).json({ error: "Please describe your website" });
   if (prompt.length > 3000) return res.status(400).json({ error: "Description is too long" });
+
+  if (!(await allowed(req))) return res.status(429).json({ error: "سجّل دخولك الأول، أو إنت خلصت محاولات النهارده." });
 
   try {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -89,4 +109,3 @@ export default async function handler(req, res) {
     return res.status(502).json({ error: "Could not connect to AI" });
   }
 }
- 
