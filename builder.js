@@ -64,6 +64,14 @@
             <textarea id="bCode" class="code" rows="12" readonly></textarea>
           </details>
         </div>
+      </section>
+      <section class="card" dir="rtl" style="max-width:900px;margin:20px auto">
+        <h2>💳 الباقات الشهرية</h2>
+        <p>مجاني: 5 محاولات في اليوم</p>
+        ${[["الصغيرة", 600, 15], ["المتوسطة", 1200, 40], ["الكبيرة", 2500, 100]].map(([name, price, limit]) => `
+          <p><b>${name}</b>: ${price} ج.م، ${limit} محاولة في اليوم
+            <a class="btn" target="_blank" rel="noopener" href="https://wa.me/201096881612?text=${encodeURIComponent("أريد الاشتراك في الباقة " + name + " (" + price + " ج.م). إيميل حسابي: ")}">اشترك</a></p>`).join("")}
+        <p>حوّل قيمة الباقة بفودافون كاش على <b dir="ltr">01096881612</b>، ثم اضغط "اشترك" وأرسل إيميل حسابك وصورة التحويل. يتم التفعيل بعد التأكد من وصول المبلغ.</p>
       </section>`;
     $("bPrompt").value = draft;
     $("bPrompt").oninput = e => { draft = e.target.value; };
@@ -302,8 +310,5 @@
 
   render();
 })();
-  
 
-   
-    
-      
+ 
