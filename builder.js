@@ -167,8 +167,17 @@
 
     result.hidden = false;
     code.value = html;
-    frame.srcdoc = html;
-  }
+    const fix = `<script>
+      document.addEventListener("click", function (e) {
+        var a = e.target.closest('a[href^="#"]');
+        if (!a) return;
+        e.preventDefault();
+        var el = document.getElementById(a.getAttribute("href").slice(1));
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+        else window.scrollTo(0, 0);
+      });
+    <\/script>`;
+    frame.srcdoc = html + fix;  }
 
   window.downloadBuilderSite = function () {
     if (!generatedHTML) return;
