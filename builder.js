@@ -4,10 +4,10 @@
 
   // name, desc, placeholder, create, loading, preview, code, download, mic, stop, images, noMic, demo
   const T = {
-    ar: ["منشئ المواقع", "اكتب أو قل فكرتك، وCoding يبني لك الموقع.", "مثلاً: أنشئ موقعاً لمطعم فيه قائمة طعام وحجز طاولة", "✨ أنشئ موقعي", "جاري إنشاء موقعك...", "معاينة الموقع", "كود الموقع", "تحميل الموقع", "🎤 تحدث", "⏹ إيقاف", "🖼 أضف صورك أو شعارك", "المايك غير متاح. استخدم Chrome واسمح بالميكروفون.", "هذا نموذج تجريبي: لم يتم إرسال البيانات لأحد."],
-    en: ["Website Builder", "Type or say your idea and Coding builds the site.", "Example: a restaurant site with a menu and table booking", "✨ Build my website", "Building your website...", "Website preview", "Website code", "Download website", "🎤 Speak", "⏹ Stop", "🖼 Add photos or a logo", "Microphone unavailable. Use Chrome and allow access.", "Demo only: nothing was sent to anyone."],
-    fr: ["Créateur de sites", "Écrivez ou dites votre idée.", "Exemple : un site de restaurant avec réservation", "✨ Créer mon site", "Création en cours...", "Aperçu", "Code", "Télécharger", "🎤 Parler", "⏹ Arrêter", "🖼 Ajouter des images", "Micro indisponible. Utilisez Chrome.", "Démo : aucune donnée envoyée."],
-    es: ["Creador web", "Escribe o di tu idea.", "Ejemplo: web de restaurante con reservas", "✨ Crear mi sitio", "Creando tu sitio...", "Vista previa", "Código", "Descargar", "🎤 Hablar", "⏹ Parar", "🖼 Añadir imágenes", "Micrófono no disponible. Usa Chrome.", "Demo: no se envió nada."]
+    ar: ["منشئ المواقع", "اكتب أو قل فكرتك، وCoding يبني لك الموقع.", "اكتب طلبك هنا بالتفصيل...", "✨ أنشئ موقعي", "جاري إنشاء موقعك...", "معاينة الموقع", "كود الموقع", "تحميل الموقع", "🎤 تحدث", "⏹ إيقاف", "🖼 أضف صورك أو شعارك", "المايك غير متاح. استخدم Chrome واسمح بالميكروفون.", "هذا نموذج تجريبي: لم يتم إرسال البيانات لأحد."],
+    en: ["Website Builder", "Type or say your idea and Coding builds the site.", "Describe your request in detail...", "✨ Build my website", "Building your website...", "Website preview", "Website code", "Download website", "🎤 Speak", "⏹ Stop", "🖼 Add photos or a logo", "Microphone unavailable. Use Chrome and allow access.", "Demo only: nothing was sent to anyone."],
+    fr: ["Créateur de sites", "Écrivez ou dites votre idée.", "Décrivez votre demande en détail...", "✨ Créer mon site", "Création en cours...", "Aperçu", "Code", "Télécharger", "🎤 Parler", "⏹ Arrêter", "🖼 Ajouter des images", "Micro indisponible. Utilisez Chrome.", "Démo : aucune donnée envoyée."],
+    es: ["Creador web", "Escribe o di tu idea.", "Describe tu pedido en detalle...", "✨ Crear mi sitio", "Creando tu sitio...", "Vista previa", "Código", "Descargar", "🎤 Hablar", "⏹ Parar", "🖼 Añadir imágenes", "Micrófono no disponible. Usa Chrome.", "Demo: no se envió nada."]
   };
   const t = () => T[lang] || T.en;
   const $ = id => document.getElementById(id);
@@ -191,7 +191,5 @@
 
   render();
 })();
-
-   
        
       
