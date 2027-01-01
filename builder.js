@@ -37,7 +37,7 @@
         <h1>🚀 ${w[0]}</h1>
         <p class="mu">${w[1]}</p>
         <textarea id="bPrompt" rows="5" maxlength="2500" placeholder="${w[2]}" style="margin:12px 0"></textarea>
-        <input id="bPhone" type="tel" inputmode="numeric" placeholder="رقم واتساب لاستقبال الطلبات (اختياري) 01xxxxxxxxx" style="margin-bottom:12px">
+        <input id="bPhone" type="tel" inputmode="numeric" placeholder="رقم واتساب بكود الدولة (اختياري)" style="margin-bottom:12px">
         <button class="btn" type="button" id="bMic">${w[8]}</button>
         <label style="display:block;margin:12px 0">${w[10]}
           <input type="file" id="bFiles" accept="image/*" multiple>
@@ -139,7 +139,7 @@
     const idea = $("bPrompt").value.trim();
     if (!idea) { $("bStatus").textContent = t()[2]; return; }
     const used = images.slice();
-    const digits = $("bPhone").value.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "").replace(/^00/, "").replace(/^0(?=1)/, "20");
+    const digits = $("bPhone").value.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "").replace(/^00/, "").replace(/^0(?=1\d{9}$)/, "20");
     const order = digits
       ? "\n\nAdd ordering: an add-to-order button on each item, a cart with quantities and total, and a send button that runs window.open('https://wa.me/" + digits + "?text=' + encodeURIComponent(orderText), '_blank') with items, quantities, total, customer name and address."
       : "";
@@ -153,7 +153,7 @@
     try {
       const response = await fetch("/api/build", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await headers(),
         body: JSON.stringify({ prompt: (idea + note + order).slice(0, 3000) })
       });
       const data = await response.json();
@@ -185,7 +185,7 @@
     try {
       const response = await fetch("/api/edit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await headers(),
         body: JSON.stringify({ html: short, change })
       });
       const data = await response.json();
@@ -208,6 +208,13 @@
     } finally {
       $("bApply").disabled = false;
     }
+  }
+
+  async function headers() {
+    const result = { "Content-Type": "application/json" };
+    const session = window.csdb && (await window.csdb.auth.getSession()).data.session;
+    if (session) result.Authorization = "Bearer " + session.access_token;
+    return result;
   }
 
   async function publish() {
@@ -296,5 +303,7 @@
   render();
 })();
   
- 
 
+   
+    
+      
