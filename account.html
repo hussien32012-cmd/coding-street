@@ -49,6 +49,19 @@ async function load() {
       const { error } = await sb.from("published_sites").delete().eq("id", site.id);
       if (error) alert(error.message); else load();
     };
+    make("button", "👥 الفريق", box).onclick = async () => {
+      const { data: members, error } = await sb.from("site_members").select("email, role").eq("site_id", site.id);
+      if (error) return alert(error.message);
+      const current = members.map(m => m.email + (m.role === "editor" ? " (يعدّل)" : " (يشاهد)")).join("\n") || "لا يوجد";
+      const email = (prompt("الفريق الحالي:\n" + current + "\n\nاكتب إيميل لإضافته أو تغييره أو حذفه:") || "").trim().toLowerCase();
+      if (!email) return;
+      const choice = prompt("1 = يعدّل\n2 = يشاهد فقط\n0 = حذف من الفريق");
+      if (!["0", "1", "2"].includes(choice)) return;
+      const result = choice === "0"
+        ? await sb.from("site_members").delete().eq("site_id", site.id).eq("email", email)
+        : await sb.from("site_members").upsert({ site_id: site.id, email, role: choice === "1" ? "editor" : "viewer" });
+      alert(result.error ? result.error.message : "تم");
+    };
     make("h3", "الحجوزات والطلبات (" + site.bookings.length + ")", box);
     site.bookings.sort((a, b) => b.created_at.localeCompare(a.created_at)).forEach(item => {
       make("p", new Date(item.created_at).toLocaleString("ar-EG") + " | " +
