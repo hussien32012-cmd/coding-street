@@ -37,6 +37,8 @@
         <h1>🚀 ${w[0]}</h1>
         <p class="mu">${w[1]}</p>
         <textarea id="bPrompt" rows="5" maxlength="2500" placeholder="${w[2]}" style="margin:12px 0"></textarea>
+        <input id="bName" placeholder="اسم المشروع (اختياري)" style="margin-bottom:8px">
+        <input id="bColors" placeholder="الألوان المفضلة (اختياري)" style="margin-bottom:8px">
         <input id="bPhone" type="tel" inputmode="numeric" placeholder="رقم واتساب بكود الدولة (اختياري)" style="margin-bottom:12px">
         <button class="btn" type="button" id="bMic">${w[8]}</button>
         <label style="display:block;margin:12px 0">${w[10]}
@@ -50,12 +52,15 @@
           <iframe id="bFrame" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" title="${w[5]}" style="width:100%;height:600px;background:white"></iframe>
           <div style="margin:16px 0">
             <h2>✏️ عدّل موقعي</h2>
+            <div>${["ضيف قسم للأسئلة الشائعة", "ضيف وضع ليلي بزر", "حسّن التصميم على الموبايل"].map(x => `<button class="btn" type="button" data-idea="${x}">💡 ${x}</button>`).join(" ")}</div>
             <textarea id="bChange" rows="3" maxlength="1000" placeholder="اكتب التعديل اللي عاوزه..."></textarea>
             <button class="btn" type="button" id="bEditMic">🎤</button>
             <button class="btn" type="button" id="bApply">نفّذ التعديل</button>
             <button class="btn" type="button" id="bUndo">↩️ تراجع</button>
             <p id="bEditStatus" class="mu" role="status"></p>
           </div>
+          <button class="btn" type="button" id="bExplain">🎓 اشرحلي الكود</button>
+          <p id="bExplanation" dir="rtl" style="white-space:pre-wrap"></p>
           <button class="btn" type="button" id="bPublish">🌍 انشر موقعي</button>
           <div id="bLink" role="status" style="margin:12px 0"></div>
           <button class="btn" type="button" id="bDownload">${w[7]}</button>
@@ -84,6 +89,8 @@
     $("bCreate").onclick = build;
     $("bDownload").onclick = download;
     $("bPublish").onclick = publish;
+    $("bExplain").onclick = explain;
+    app.querySelectorAll("[data-idea]").forEach(b => b.onclick = () => { $("bChange").value = b.dataset.idea; });
     $("bInstall").onclick = () => {
       if (save()) location.href = "/app.html";
       else $("bStatus").textContent = lang === "ar" ? "الصور كتير على مساحة المتصفح. قلّلها وأنشئ الموقع من جديد." : "Too many images to save. Use fewer and build again.";
@@ -163,7 +170,10 @@
       const response = await fetch("/api/build", {
         method: "POST",
         headers: await headers(),
-        body: JSON.stringify({ prompt: (idea + note + order).slice(0, 3000) })
+        body: JSON.stringify({ prompt: (idea +
+          ($("bName").value.trim() ? "\nProject name: " + $("bName").value.trim() : "") +
+          ($("bColors").value.trim() ? "\nColors: " + $("bColors").value.trim() : "") +
+          note + order).slice(0, 3000) })
       });
       const data = await response.json();
       if (!response.ok || !data.html) throw new Error(data.error || "Generation failed");
@@ -224,6 +234,26 @@
     const session = window.csdb && (await window.csdb.auth.getSession()).data.session;
     if (session) result.Authorization = "Bearer " + session.access_token;
     return result;
+  }
+
+  async function explain() {
+    const box = $("bExplanation"), button = $("bExplain");
+    button.disabled = true;
+    box.textContent = "Coding بيقرأ الكود...";
+    try {
+      const response = await fetch("/api/explain", {
+        method: "POST",
+        headers: await headers(),
+        body: JSON.stringify({ html: html.replace(/data:image\/[^"')\s]+/g, "IMAGE").slice(0, 12000) })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "تعذر الشرح");
+      box.textContent = data.text;
+    } catch (error) {
+      box.textContent = "⚠️ " + error.message;
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function publish() {
