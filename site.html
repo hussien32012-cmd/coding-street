@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coding Street</title>
 <style>
@@ -18,6 +19,38 @@ small{padding:4px;text-align:center;background:#f1f5f9;color:#475569}
 const URL_BASE = "https://iuqocroanttqxxqofmtk.supabase.co";
 const KEY = "sb_publishable_CjREoab1w0jjZ835cbTY_A_QuC66FdU";
 const frame = document.getElementById("site");
+const siteId = new URLSearchParams(location.search).get("id");
+// Each signed-in visitor gets private data for this app
+const sb = window.supabase ? window.supabase.createClient(URL_BASE, KEY) : null;
+const bridge = `<script>
+window.csLoad = () => new Promise(done => {
+  const listen = e => {
+    if (e.source !== parent || !("saved" in e.data)) return;
+    removeEventListener("message", listen);
+    done(e.data.saved);
+  };
+  addEventListener("message", listen);
+  parent.postMessage({ load: true }, "*");
+});
+window.csSave = data => parent.postMessage({ save: data }, "*");
+<\/script>`;
+const withBridge = html => /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + bridge) : bridge + html;
+addEventListener("message", async e => {
+  if (e.source !== frame.contentWindow || !e.data || !(e.data.load || e.data.save)) return;
+  const session = sb && (await sb.auth.getSession()).data.session;
+  let saved = null, problem = "";
+  if (!session) problem = "سجّل دخولك في Coding Street علشان بياناتك تتحفظ.";
+  else if (e.data.load) {
+    const { data, error } = await sb.from("app_data").select("data").eq("site_id", siteId).maybeSingle();
+    if (error) problem = "تعذر تحميل بياناتك.";
+    else saved = data && data.data;
+  } else {
+    const { error } = await sb.from("app_data").upsert({ site_id: siteId, user_id: session.user.id, data: e.data.save });
+    if (error) problem = "تعذر حفظ البيانات.";
+  }
+  if (e.data.load) frame.contentWindow.postMessage({ saved }, "*");
+  if (problem && e.data.save) frame.contentWindow.postMessage({ note: problem }, "*");
+});
 const message = text => frame.srcdoc = "<p dir='rtl' style='font-family:sans-serif;text-align:center'>" + text + "</p>";
 const fix = `<script>
 document.addEventListener("click", e => {
@@ -65,7 +98,7 @@ fetch(URL_BASE + "/rest/v1/rpc/get_site", {
   body: JSON.stringify({ site_id: new URLSearchParams(location.search).get("id") })
 })
   .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-  .then(html => html ? frame.srcdoc = html + fix : message("الموقع غير موجود."))
+  .then(html => html ? frame.srcdoc = withBridge(html) + fix : message("الموقع غير موجود."))
   .catch(() => message("تعذر تحميل الموقع. حاول لاحقاً."));
 </script>
 </body>
