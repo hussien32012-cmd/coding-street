@@ -38,14 +38,22 @@ const withBridge = html => /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>
 addEventListener("message", async e => {
   if (e.source !== frame.contentWindow || !e.data || !(e.data.load || e.data.save)) return;
   const session = sb && (await sb.auth.getSession()).data.session;
-  let saved = null, problem = "";
+  let saved = null, problem = "", space = null, role = "editor";
+  if (session) {
+    const { data, error } = await sb.rpc("data_space", { site: siteId });
+    if (error || !data.length) problem = "تعذر فتح البيانات.";
+    else ({ space, role } = data[0]);
+  }
   if (!session) problem = "سجّل دخولك في Coding Street علشان بياناتك تتحفظ.";
+  else if (!space) {}
   else if (e.data.load) {
-    const { data, error } = await sb.from("app_data").select("data").eq("site_id", siteId).maybeSingle();
+    const { data, error } = await sb.from("app_data").select("data").eq("site_id", siteId).eq("user_id", space).maybeSingle();
     if (error) problem = "تعذر تحميل بياناتك.";
     else saved = data && data.data;
+  } else if (role === "viewer") {
+    problem = "صلاحيتك مشاهدة فقط، التغيير لن يُحفظ.";
   } else {
-    const { error } = await sb.from("app_data").upsert({ site_id: siteId, user_id: session.user.id, data: e.data.save });
+    const { error } = await sb.from("app_data").upsert({ site_id: siteId, user_id: space, data: e.data.save });
     if (error) problem = "تعذر حفظ البيانات.";
   }
   if (e.data.load) frame.contentWindow.postMessage({ saved }, "*");
