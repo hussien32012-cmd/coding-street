@@ -53,6 +53,7 @@
           <div style="margin:16px 0">
             <h2>✏️ عدّل موقعي</h2>
             <div>${["ضيف قسم للأسئلة الشائعة", "ضيف وضع ليلي بزر", "حسّن التصميم على الموبايل"].map(x => `<button class="btn" type="button" data-idea="${x}">💡 ${x}</button>`).join(" ")}</div>
+            <button class="btn" type="button" id="bFix" hidden>🛠 فيه خطأ في الموقع، أصلحه</button>
             <textarea id="bChange" rows="3" maxlength="1000" placeholder="اكتب التعديل اللي عاوزه..."></textarea>
             <button class="btn" type="button" id="bEditMic">🎤</button>
             <button class="btn" type="button" id="bApply">نفّذ التعديل</button>
@@ -84,6 +85,11 @@
     $("bMic").onclick = () => { micTarget = "bPrompt"; toggleMic(); };
     $("bEditMic").onclick = () => { micTarget = "bChange"; toggleMic(); };
     $("bApply").onclick = edit;
+    $("bFix").onclick = () => {
+      $("bChange").value = ("أصلح خطأ JavaScript ده من غير ما تغير التصميم: " + lastError).slice(0, 1000);
+      $("bFix").hidden = true;
+      edit();
+    };
     $("bUndo").onclick = () => { if (history.length) { html = history.pop(); save(); show(); } };
     $("bFiles").onchange = addImages;
     $("bCreate").onclick = build;
@@ -299,6 +305,13 @@
     }
   }
 
+  let lastError = "";
+  addEventListener("message", e => {
+    if (!$("bFrame") || e.source !== $("bFrame").contentWindow || !e.data?.siteError) return;
+    lastError = String(e.data.siteError);
+    $("bFix").hidden = false;
+  });
+
   function save() {
     try { localStorage.setItem("cs_builder_last_html", html); return true; }
     catch (e) { return false; }
@@ -327,7 +340,15 @@
         setTimeout(function () { n.remove(); }, 4000);
       });
     <\/script>`;
-    $("bFrame").srcdoc = html + fix;
+    // Report errors from the preview so they can be repaired
+    const watch = `<script>
+      addEventListener("error", e => { if (e.message) parent.postMessage({ siteError: e.message + " (line " + e.lineno + ")" }, "*"); });
+      addEventListener("unhandledrejection", e => parent.postMessage({ siteError: String(e.reason) }, "*"));
+    <\/script>`;
+    lastError = "";
+    $("bFix").hidden = true;
+    const page = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + watch) : watch + html;
+    $("bFrame").srcdoc = page + fix;
   }
 
   function download() {
