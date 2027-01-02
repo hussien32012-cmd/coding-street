@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مواقعي</title>
+<style>
+body{font-family:sans-serif;max-width:800px;margin:auto;padding:16px}
+section{border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
+button{padding:8px 14px;margin:4px;border:0;border-radius:6px;background:#0d9488;color:#fff;cursor:pointer}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<h1>📂 مواقعي وحجوزاتي</h1>
+<p><a href="/">← الرجوع للمنصة</a></p>
+<div id="list">جاري التحميل...</div>
+<script>
+const sb = supabase.createClient("https://iuqocroanttqxxqofmtk.supabase.co", "sb_publishable_CjREoab1w0jjZ835cbTY_A_QuC66FdU");
+const list = document.getElementById("list");
+const make = (tag, text, parent) => { const el = document.createElement(tag); el.textContent = text; parent.appendChild(el); return el; };
+async function load() {
+  const { data: auth } = await sb.auth.getSession();
+  if (!auth.session) { list.textContent = "سجّل دخولك في المنصة أولاً."; return; }
+  const { data, error } = await sb.from("published_sites")
+    .select("id, html, created_at, bookings(id, data, created_at)").order("created_at", { ascending: false });
+  if (error) { list.textContent = "خطأ: " + error.message; return; }
+  list.textContent = data.length ? "" : "لا توجد مواقع منشورة.";
+  data.forEach(site => {
+    const box = make("section", "", list);
+    const title = new DOMParser().parseFromString(site.html, "text/html").title;
+    make("h2", title || "موقع بدون اسم", box);
+    const link = make("a", "فتح الموقع", box);
+    link.href = "/site.html?id=" + site.id; link.target = "_blank";
+    make("button", "تعديل", box).onclick = () => {
+      try {
+        localStorage.setItem("cs_builder_last_html", site.html);
+        localStorage.setItem("cs_site_id", site.id);
+        alert("تم. افتح AI Builder لتعديل الموقع.");
+        location.href = "/";
+      } catch (e) { alert("الموقع كبير على مساحة المتصفح."); }
+    };
+    make("button", "حذف", box).onclick = async () => {
+      if (!confirm("حذف الموقع وحجوزاته نهائياً؟")) return;
+      const { error } = await sb.from("published_sites").delete().eq("id", site.id);
+      if (error) alert(error.message); else load();
+    };
+    make("h3", "الحجوزات والطلبات (" + site.bookings.length + ")", box);
+    site.bookings.sort((a, b) => b.created_at.localeCompare(a.created_at)).forEach(item => {
+      make("p", new Date(item.created_at).toLocaleString("ar-EG") + " | " +
+        Object.entries(item.data).map(([k, v]) => k + ": " + v).join("، "), box);
+    });
+  });
+}
+load();
+</script>
+</body>
+</html>

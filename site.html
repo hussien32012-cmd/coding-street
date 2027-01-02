@@ -27,15 +27,37 @@ document.addEventListener("click", e => {
   const el = document.getElementById(a.getAttribute("href").slice(1));
   if (el) el.scrollIntoView({ behavior: "smooth" }); else scrollTo(0, 0);
 });
-document.addEventListener("submit", e => {
-  e.preventDefault();
+const note = text => {
   const n = document.createElement("div");
-  n.textContent = "نموذج تجريبي: لم يتم إرسال البيانات لأحد.";
+  n.textContent = text;
   n.style.cssText = "position:fixed;bottom:20px;left:20px;right:20px;padding:14px;background:#14532d;color:#fff;text-align:center;z-index:99999";
   document.body.appendChild(n);
   setTimeout(() => n.remove(), 4000);
-});
+};
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const details = {};
+  [...e.target.elements].forEach((f, i) => {
+    if (!f.value || /submit|button|password|file|hidden/.test(f.type) || ((f.type === "checkbox" || f.type === "radio") && !f.checked)) return;
+    details[f.labels?.[0]?.textContent.trim() || f.placeholder || f.name || "خانة " + (i + 1)] = f.value;
+  });
+  parent.postMessage({ booking: details }, "*");
+}, true);
+addEventListener("message", e => { if (e.source === parent && e.data.note) note(e.data.note); });
 <\/script>`;
+addEventListener("message", async e => {
+  if (e.source !== frame.contentWindow || !e.data?.booking) return;
+  let ok = false;
+  try {
+    const r = await fetch(URL_BASE + "/rest/v1/rpc/add_booking", {
+      method: "POST",
+      headers: { apikey: KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ site: new URLSearchParams(location.search).get("id"), details: e.data.booking })
+    });
+    ok = r.ok && (await r.json()) === true;
+  } catch (error) {}
+  frame.contentWindow.postMessage({ note: ok ? "تم إرسال طلبك ✅" : "تعذر الإرسال، تواصل مع المكان مباشرة." }, "*");
+});
 message("جاري التحميل...");
 fetch(URL_BASE + "/rest/v1/rpc/get_site", {
   method: "POST",
