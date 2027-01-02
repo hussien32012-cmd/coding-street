@@ -33,53 +33,70 @@
     if (route !== "builder") return;
     const w = t();
     app.innerHTML = `
-      <section class="card" style="max-width:900px;margin:20px auto">
-        <h1>🚀 ${w[0]}</h1>
+      <style>
+        .cs{max-width:900px;margin:16px auto}
+        .cs .btn{width:auto;padding:8px 14px;font-size:14px;margin:0}
+        .cs textarea,.cs input{width:100%;box-sizing:border-box}
+        .cs-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+        .cs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+        .cs-box{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:10px 0}
+      </style>
+      <section class="card cs">
+        <h2>🚀 ${w[0]}</h2>
         <p class="mu">${w[1]}</p>
-        <textarea id="bPrompt" rows="5" maxlength="2500" placeholder="${w[2]}" style="margin:12px 0"></textarea>
-        <input id="bName" placeholder="اسم المشروع (اختياري)" style="margin-bottom:8px">
-        <input id="bColors" placeholder="الألوان المفضلة (اختياري)" style="margin-bottom:8px">
-        <input id="bPhone" type="tel" inputmode="numeric" placeholder="رقم واتساب بكود الدولة (اختياري)" style="margin-bottom:12px">
-        <button class="btn" type="button" id="bMic">${w[8]}</button>
-        <label style="display:block;margin:12px 0">${w[10]}
-          <input type="file" id="bFiles" accept="image/*" multiple>
-        </label>
-        <div id="bThumbs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
-        <button class="btn" type="button" id="bPlanButton">📋 اعرض الخطة</button>
-        <textarea id="bPlan" rows="7" maxlength="1200" hidden placeholder="خطة المشروع" style="margin:10px 0"></textarea>
-        <button class="btn" type="button" id="bCreate">${w[3]}</button>
+        <textarea id="bPrompt" rows="4" maxlength="2500" placeholder="${w[2]}"></textarea>
+        <div class="cs-row">
+          <button class="btn" type="button" id="bMic">${w[8]}</button>
+          <label class="btn" style="cursor:pointer">${w[10]}
+            <input type="file" id="bFiles" accept="image/*" multiple hidden></label>
+        </div>
+        <div id="bThumbs" class="cs-row"></div>
+        <details class="cs-box"><summary>⚙️ تفاصيل إضافية (اختياري)</summary>
+          <div class="cs-grid" style="margin-top:10px">
+            <input id="bName" placeholder="اسم المشروع">
+            <input id="bColors" placeholder="الألوان المفضلة">
+            <input id="bPhone" type="tel" inputmode="numeric" placeholder="واتساب بكود الدولة">
+          </div></details>
+        <div class="cs-row">
+          <button class="btn" type="button" id="bPlanButton">📋 اعرض الخطة</button>
+          <button class="btn" type="button" id="bCreate">${w[3]}</button>
+        </div>
+        <textarea id="bPlan" rows="7" maxlength="1200" hidden placeholder="خطة المشروع"></textarea>
         <p id="bStatus" class="mu" role="status"></p>
         <div id="bResult" hidden>
-          <h2>${w[5]}</h2>
-          <iframe id="bFrame" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" title="${w[5]}" style="width:100%;height:600px;background:white"></iframe>
-          <div style="margin:16px 0">
-            <h2>✏️ عدّل موقعي</h2>
-            <div>${["ضيف قسم للأسئلة الشائعة", "ضيف وضع ليلي بزر", "حسّن التصميم على الموبايل"].map(x => `<button class="btn" type="button" data-idea="${x}">💡 ${x}</button>`).join(" ")}</div>
-            <button class="btn" type="button" id="bFix" hidden>🛠 فيه خطأ في الموقع، أصلحه</button>
-            <textarea id="bChange" rows="3" maxlength="1000" placeholder="اكتب التعديل اللي عاوزه..."></textarea>
-            <button class="btn" type="button" id="bEditMic">🎤</button>
-            <button class="btn" type="button" id="bApply">نفّذ التعديل</button>
-            <button class="btn" type="button" id="bUndo">↩️ تراجع</button>
+          <div class="cs-row">
+            <button class="btn" type="button" id="bPublish">🌍 انشر</button>
+            <button class="btn" type="button" id="bDownload">⬇️ ${w[7]}</button>
+            <button class="btn" type="button" id="bInstall">📲 ${lang === "ar" ? "ثبّت كتطبيق" : "Install as app"}</button>
+            <button class="btn" type="button" id="bExplain">🎓 اشرحلي الكود</button>
+          </div>
+          <div id="bLink" role="status"></div>
+          <p id="bExplanation" dir="rtl" style="white-space:pre-wrap"></p>
+          <iframe id="bFrame" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" title="${w[5]}" style="width:100%;height:550px;background:white"></iframe>
+          <div class="cs-box">
+            <b>✏️ عدّل مشروعك</b>
+            <div class="cs-row">${["ضيف قسم للأسئلة الشائعة", "ضيف وضع ليلي بزر", "حسّن التصميم على الموبايل"].map(x => `<button class="btn" type="button" data-idea="${x}">💡 ${x}</button>`).join("")}</div>
+            <textarea id="bChange" rows="2" maxlength="1000" placeholder="اكتب التعديل اللي عاوزه..."></textarea>
+            <div class="cs-row">
+              <button class="btn" type="button" id="bEditMic">🎤</button>
+              <button class="btn" type="button" id="bApply">نفّذ التعديل</button>
+              <button class="btn" type="button" id="bUndo">↩️ تراجع</button>
+              <button class="btn" type="button" id="bFix" hidden>🛠 أصلح الخطأ</button>
+            </div>
             <p id="bEditStatus" class="mu" role="status"></p>
           </div>
-          <button class="btn" type="button" id="bExplain">🎓 اشرحلي الكود</button>
-          <p id="bExplanation" dir="rtl" style="white-space:pre-wrap"></p>
-          <button class="btn" type="button" id="bPublish">🌍 انشر موقعي</button>
-          <div id="bLink" role="status" style="margin:12px 0"></div>
-          <button class="btn" type="button" id="bDownload">${w[7]}</button>
-          <button class="btn" type="button" id="bInstall">📲 ${lang === "ar" ? "ثبّت كتطبيق" : "Install as app"}</button>
-          <details style="margin-top:12px"><summary>${w[6]}</summary>
-            <textarea id="bCode" class="code" rows="12" readonly></textarea>
-          </details>
+          <details><summary>${w[6]}</summary><textarea id="bCode" class="code" rows="12" readonly></textarea></details>
         </div>
       </section>
-      <section class="card" dir="rtl" style="max-width:900px;margin:20px auto">
+      <section class="card cs" dir="rtl">
         <h2>💳 الباقات الشهرية</h2>
-        <p>مجاني: 5 محاولات في اليوم</p>
-        ${[["الصغيرة", 600, 15], ["المتوسطة", 1200, 40], ["الكبيرة", 2500, 100]].map(([name, price, limit]) => `
-          <p><b>${name}</b>: ${price} ج.م، ${limit} محاولة في اليوم
-            <a class="btn" target="_blank" rel="noopener" href="https://wa.me/201096881612?text=${encodeURIComponent("أريد الاشتراك في الباقة " + name + " (" + price + " ج.م). إيميل حسابي: ")}">اشترك</a></p>`).join("")}
-        <p>حوّل قيمة الباقة بفودافون كاش على <b dir="ltr">01096881612</b>، ثم اضغط "اشترك" وأرسل إيميل حسابك وصورة التحويل. يتم التفعيل بعد التأكد من وصول المبلغ.</p>
+        <div class="cs-grid" style="text-align:center">
+          <div class="cs-box"><b>المجانية</b><h3>0 ج.م</h3><p>5 محاولات يومياً</p></div>
+          ${[["الصغيرة", 600, 15], ["المتوسطة", 1200, 40], ["الكبيرة", 2500, 100]].map(([name, price, limit]) => `
+            <div class="cs-box"><b>${name}</b><h3>${price} ج.م</h3><p>${limit} محاولة يومياً</p>
+              <a class="btn" target="_blank" rel="noopener" href="https://wa.me/201096881612?text=${encodeURIComponent("أريد الاشتراك في الباقة " + name + " (" + price + " ج.م). إيميل حسابي: ")}">اشترك</a></div>`).join("")}
+        </div>
+        <p>حوّل قيمة الباقة بفودافون كاش على <b dir="ltr">01096881612</b>، ثم اضغط "اشترك" وأرسل إيميلك وصورة التحويل.</p>
         <p><a href="/account.html">📂 مواقعي وحجوزاتي</a> | <a href="/legal.html">الشروط والخصوصية</a></p>
       </section>`;
     $("bPrompt").value = draft;
