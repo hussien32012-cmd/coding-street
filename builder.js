@@ -97,7 +97,7 @@
               <a class="btn" target="_blank" rel="noopener" href="https://wa.me/201096881612?text=${encodeURIComponent("أريد الاشتراك في الباقة " + name + " (" + price + " ج.م). إيميل حسابي: ")}">اشترك</a></div>`).join("")}
         </div>
         <p>حوّل قيمة الباقة بفودافون كاش على <b dir="ltr">01096881612</b>، ثم اضغط "اشترك" وأرسل إيميلك وصورة التحويل.</p>
-        <p><a href="/account.html">📂 مواقعي وحجوزاتي</a> | <a href="/legal.html">الشروط والخصوصية</a></p>
+        <p><a href="/account.html">📂 مواقعي وحجوزاتي</a> | <a href="/gallery.html">🌟 معرض المشاريع</a> | <a href="/legal.html">الشروط والخصوصية</a></p>
       </section>`;
     $("bPrompt").value = draft;
     $("bPrompt").oninput = e => { draft = e.target.value; };

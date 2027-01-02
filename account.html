@@ -22,7 +22,7 @@ async function load() {
   const { data: auth } = await sb.auth.getSession();
   if (!auth.session) { list.textContent = "سجّل دخولك في المنصة أولاً."; return; }
   const { data, error } = await sb.from("published_sites")
-    .select("id, html, created_at, bookings(id, data, created_at)").order("created_at", { ascending: false });
+    .select("id, html, public, created_at, bookings(id, data, created_at)").order("created_at", { ascending: false });
   if (error) { list.textContent = "خطأ: " + error.message; return; }
   list.textContent = data.length ? "" : "لا توجد مواقع منشورة.";
   data.forEach(site => {
@@ -38,6 +38,11 @@ async function load() {
         alert("تم. افتح AI Builder لتعديل الموقع.");
         location.href = "/";
       } catch (e) { alert("الموقع كبير على مساحة المتصفح."); }
+    };
+    make("button", site.public ? "إزالة من المعرض" : "أضف للمعرض", box).onclick = async () => {
+      if (!site.public && !confirm("أي شخص سيقدر يشوف المشروع وينسخه، بما فيه أي أرقام أو بيانات مكتوبة داخله. موافق؟")) return;
+      const { error } = await sb.from("published_sites").update({ public: !site.public, title: title || "مشروع" }).eq("id", site.id);
+      if (error) alert(error.message); else load();
     };
     make("button", "حذف", box).onclick = async () => {
       if (!confirm("حذف الموقع وحجوزاته نهائياً؟")) return;
