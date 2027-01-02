@@ -45,6 +45,8 @@
           <input type="file" id="bFiles" accept="image/*" multiple>
         </label>
         <div id="bThumbs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+        <button class="btn" type="button" id="bPlanButton">📋 اعرض الخطة</button>
+        <textarea id="bPlan" rows="7" maxlength="1200" hidden placeholder="خطة المشروع" style="margin:10px 0"></textarea>
         <button class="btn" type="button" id="bCreate">${w[3]}</button>
         <p id="bStatus" class="mu" role="status"></p>
         <div id="bResult" hidden>
@@ -93,6 +95,7 @@
     $("bUndo").onclick = () => { if (history.length) { html = history.pop(); save(); show(); } };
     $("bFiles").onchange = addImages;
     $("bCreate").onclick = build;
+    $("bPlanButton").onclick = makePlan;
     $("bDownload").onclick = download;
     $("bPublish").onclick = publish;
     $("bExplain").onclick = explain;
@@ -179,7 +182,8 @@
         body: JSON.stringify({ prompt: (idea +
           ($("bName").value.trim() ? "\nProject name: " + $("bName").value.trim() : "") +
           ($("bColors").value.trim() ? "\nColors: " + $("bColors").value.trim() : "") +
-          note + order).slice(0, 3000) })
+          note + order +
+          ($("bPlan").value.trim() ? "\nFollow this approved plan:\n" + $("bPlan").value.trim() : "")).slice(0, 3000) })
       });
       const data = await response.json();
       if (!response.ok || !data.html) throw new Error(data.error || "Generation failed");
@@ -240,6 +244,29 @@
     const session = window.csdb && (await window.csdb.auth.getSession()).data.session;
     if (session) result.Authorization = "Bearer " + session.access_token;
     return result;
+  }
+
+  async function makePlan() {
+    const idea = $("bPrompt").value.trim(), status = $("bStatus"), button = $("bPlanButton");
+    if (!idea) { status.textContent = t()[2]; return; }
+    button.disabled = true;
+    status.textContent = "Coding بيجهز الخطة...";
+    try {
+      const response = await fetch("/api/plan", {
+        method: "POST",
+        headers: await headers(),
+        body: JSON.stringify({ idea: idea.slice(0, 2500) })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "تعذر عمل الخطة");
+      $("bPlan").value = data.text.slice(0, 1200);
+      $("bPlan").hidden = false;
+      status.textContent = "عدّل الخطة لو حابب، وبعدين اضغط أنشئ.";
+    } catch (error) {
+      status.textContent = "⚠️ " + error.message;
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function explain() {
