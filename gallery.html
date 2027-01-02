@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معرض المشاريع</title>
+<style>
+body{font-family:sans-serif;max-width:900px;margin:auto;padding:16px}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+section{border:1px solid #cbd5e1;border-radius:12px;padding:14px}
+button{padding:8px 14px;border:0;border-radius:6px;background:#0d9488;color:#fff;cursor:pointer;margin-inline-start:8px}
+</style>
+</head>
+<body>
+<h1>🌟 معرض مشاريع المجتمع</h1>
+<p><a href="/">← الرجوع للمنصة</a></p>
+<div id="list">جاري التحميل...</div>
+<script>
+const list = document.getElementById("list");
+const rpc = (name, body) => fetch("https://iuqocroanttqxxqofmtk.supabase.co/rest/v1/rpc/" + name, {
+  method: "POST",
+  headers: { apikey: "sb_publishable_CjREoab1w0jjZ835cbTY_A_QuC66FdU", "Content-Type": "application/json" },
+  body: JSON.stringify(body)
+}).then(r => { if (!r.ok) throw new Error(); return r.json(); });
+const make = (tag, text, parent) => { const el = document.createElement(tag); el.textContent = text; parent.appendChild(el); return el; };
+rpc("gallery", {}).then(sites => {
+  list.textContent = sites.length ? "" : "لا توجد مشاريع بعد.";
+  sites.forEach(site => {
+    const box = make("section", "", list);
+    make("h3", site.title, box);
+    const link = make("a", "شاهد", box);
+    link.href = "/site.html?id=" + site.id; link.target = "_blank";
+    make("button", "انسخ وعدّل", box).onclick = async () => {
+      try {
+        const html = await rpc("get_site", { site_id: site.id });
+        localStorage.setItem("cs_builder_last_html", html);
+        localStorage.removeItem("cs_site_id");
+        alert("اتنسخ. افتح AI Builder وعدّله.");
+        location.href = "/";
+      } catch (e) { alert("تعذر النسخ."); }
+    };
+  });
+}).catch(() => list.textContent = "تعذر تحميل المعرض.");
+</script>
+</body>
+</html>
