@@ -299,6 +299,13 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "تعذر الشرح");
       box.textContent = data.text;
+      // Suggest real courses from the platform that teach what this project uses
+      const courses = ((typeof db !== "undefined" && db.courses) || [])
+        .filter(c => /html|css|javascript|\bjs\b|web|ويب/i.test([c.t, c.cat, c.d].join(" ")))
+        .slice(0, 3);
+      if (courses.length) {
+        box.append("\n\n📚 كورسات تفيدك من منصتنا (من قسم الكورسات):\n" + courses.map(c => "• " + c.t).join("\n"));
+      }
     } catch (error) {
       box.textContent = "⚠️ " + error.message;
     } finally {
